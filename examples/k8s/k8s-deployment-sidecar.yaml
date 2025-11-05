@@ -1,0 +1,48 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: app-with-zerofs
+  namespace: zerofs-test
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: myapp
+  template:
+    metadata:
+      labels:
+        app: myapp
+    spec:
+      # Optional: Only needed if using private container registry
+      # imagePullSecrets:
+      # - name: github-preinpost-registry-secret
+      containers:
+      # 메인 애플리케이션 컨테이너
+      - name: app
+        image: nginx:latest
+        volumeMounts:
+        - name: zerofs-socket
+          mountPath: /tmp
+        # 애플리케이션에서 /tmp/zerofs.9p.sock 사용
+
+      # ZeroFS sidecar 컨테이너
+      - name: zerofs
+        image: ghcr.io/preinpost/zerofs-9p:latest
+        imagePullPolicy: Always
+        envFrom:
+        - secretRef:
+            name: zerofs-secrets
+        - configMapRef:
+            name: zerofs-config
+        volumeMounts:
+        - name: zerofs-cache
+          mountPath: /var/cache/zerofs
+        - name: zerofs-socket
+          mountPath: /tmp
+
+      volumes:
+      - name: zerofs-cache
+        emptyDir:
+          sizeLimit: 10Gi
+      - name: zerofs-socket
+        emptyDir: {}

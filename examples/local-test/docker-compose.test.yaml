@@ -1,0 +1,39 @@
+services:
+  zerofs:
+    container_name: zerofs-test
+    image: k8s-9p:latest
+    environment:
+      # AWS Credentials (실제 값으로 교체)
+      AWS_ACCESS_KEY_ID: "your-access-key-id"
+      AWS_SECRET_ACCESS_KEY: "your-secret-access-key"
+      AWS_ENDPOINT: "https://your-endpoint.r2.cloudflarestorage.com"
+      AWS_REGION: "auto"
+
+      # ZeroFS Configuration
+      ZEROFS_STORAGE_URL: "s3://your-bucket"
+      ZEROFS_ENCRYPTION_PASSWORD: "your-password"
+      ZEROFS_CACHE_SIZE_GB: "10.0"
+
+      # 9P Server Configuration
+      ZEROFS_NINEP_ADDRESS: "0.0.0.0:5564"  # TCP로도 접근 가능하게
+      ZEROFS_NINEP_UNIX_SOCKET: "/shared/zerofs.9p.sock"
+
+    volumes:
+      # Unix socket을 호스트와 공유
+      - ./shared:/shared
+      # 캐시 디렉토리
+      - zerofs-cache:/var/cache/zerofs
+
+    ports:
+      # TCP 포트도 노출 (테스트용)
+      - "5564:5564"
+
+    # 헬스체크 (선택사항)
+    healthcheck:
+      test: ["CMD", "test", "-S", "/shared/zerofs.9p.sock"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+volumes:
+  zerofs-cache:
